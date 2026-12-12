@@ -368,5 +368,91 @@ class TestSampleNotes(unittest.TestCase):
         self.assertEqual(evaluate._metrics([])["recall@5"], 0.0)
 
 
+class TestReviewFixes(unittest.TestCase):
+    """Regression tests for problems found in the December 2026 code review."""
+
+    def test_expression_cannot_build_strings_to_escape(self):
+        # digits, dots and parentheses can spell any string: (95).to_bytes().decode() is "_"
+        payload = "+".join(f"({ord(c)}).to_bytes().decode()" for c in "__import__('os').getpid()")
+        for text in (f"simplify({payload})", "(95).to_bytes()", "x.free_symbols", "pi.evalf", "integrate.__name__"):
+            with self.subTest(text=text[:30]):
+                with self.assertRaises(mathtools.UnsafeExpression):
+                    mathtools.evaluate(text)
+        out, is_error = run_tool("sympy", {"expression": f"simplify({payload})"})
+        self.assertTrue(is_error)
+        self.assertIn("UnsafeExpression", out)
+        # the grader reads Claude's FINAL line with SymPy's parser: no attribute access there either
+        ok, note = mathtools.grade("(95).p.to_bytes().decode()", "2", "value")
+        self.assertEqual((ok, note), (False, "couldn't parse: UnsafeExpression"))
+
+    def test_allowed_expressions_still_work(self):
+        self.assertEqual(mathtools.to_text(mathtools.evaluate("gradient(x**2*y, (x, y)).subs([(x, 1), (y, 2)])")), "(4, 1)")
+        self.assertEqual(mathtools.evaluate("integrate(x*y**2, (x, 0, 2), (y, 0, 3))"), 18)
+        self.assertEqual(mathtools.evaluate("vec(1, 2, 3)[0] + cross(vec(1, 0, 0), vec(0, 1, 0))[2]"), 2)
+        self.assertEqual(mathtools.grade("2pi", "2*pi", "value"), (True, ""))
+        self.assertEqual(mathtools.grade("<4, 4>", "vec(4, 4)", "vector"), (True, ""))
+
+    def test_several_solutions_are_not_flattened(self):
+        text = mathtools.to_text(mathtools.evaluate("solve([x**2 - 1, y - x], [x, y])"))
+        self.assertEqual(text, "[(-1, -1), (1, 1)]")
+
+    def test_absolute_value_is_not_graded_as_equal(self):
+        self.assertFalse(mathtools.equivalent(sp.Abs(mathtools.x), mathtools.x, "expression"))
+        self.assertTrue(mathtools.equivalent(mathtools.x * 2, mathtools.x + mathtools.x, "expression"))
+
+    def test_final_line(self):
+        self.assertEqual(extract_final("work\nFINAL: 2*pi"), "2*pi")
+        self.assertEqual(extract_final("**FINAL:** 2*pi"), "2*pi")
+        self.assertEqual(extract_final("**FINAL: 2*pi**"), "2*pi")
+        self.assertIsNone(extract_final("FINALLY we get 3"))
+
+    def test_spaced_nabla_means_curl_and_divergence(self):
+        self.assertIn("curl", search.normalize_query("Compute ∇ × F for F = ⟨y, x⟩"))
+        self.assertIn("divergence", search.normalize_query("Find ∇ · F"))
+        self.assertIn("divergence", search.normalize_query("∇⋅F"))
+        self.assertIn("gradient", search.normalize_query("∇f at (1, 2)"))
+
+    def test_file_names_without_a_section_number(self):
+        for name, doc_id, title in [("lecture-01.pdf", "lecture-01", "lecture-01"),
+                                    ("week-3-notes.pdf", "week-3-notes", "week-3-notes"),
+                                    ("2024-01-15 lecture.pdf", "2024-01-15-lecture", "2024-01-15 lecture"),
+                                    ("Lecture 01 - Intro.pdf", "lecture-01-intro", "Lecture 01 - Intro")]:
+            got = ingest.parse_name(Path(name))
+            self.assertEqual((got[0], got[1]), (doc_id, title), name)
+        self.assertEqual(ingest.parse_name(Path("13.5a - Curl (Lecture 40).pdf"))[:2], ("13.5a", "Curl (Lecture 40)"))
+
+    def test_uppercase_pdf_and_empty_folders(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = next((config.ROOT / "sample_notes").glob("1.1*.pdf"))
+            (Path(tmp) / "SCAN0001.PDF").write_bytes(src.read_bytes())
+            self.assertEqual([p.name for p, _ in ingest.find_pdfs_in(Path(tmp))], ["SCAN0001.PDF"])
+        with mock.patch("sys.argv", ["ingest", "--dir", "/no/such/folder/for-notes-search"]):
+            with self.assertRaises(SystemExit) as cm:
+                ingest.main()
+        self.assertIn("Folder not found", str(cm.exception))
+
+    def test_keyword_search_returns_nothing_for_no_match(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(config, "COLLECTIONS_DIR", Path(tmp)):
+            search.clear_caches()
+            root = config.ROOT / "sample_notes"
+            docs, skipped = ingest.load_pdfs([p for p, _ in ingest.find_pdfs_in(root)][:2], root)
+            ingest.build_collection("two-notes", "Two Notes", "general", docs, skipped, chunkings=())
+            self.assertEqual(search.search("zzqx qqzv", method="bm25", collection="two-notes"), [])
+            self.assertTrue(search.search("dot product angle", method="bm25", collection="two-notes"))
+            # a line separator inside note text must not break loading the index
+            path = config.units_path("two-notes")
+            first = json.loads(path.read_text(encoding="utf-8").split("\n")[0])
+            first["text"] = "line one\u2028line two"
+            path.write_text(json.dumps(first, ensure_ascii=False) + "\n", encoding="utf-8")
+            search.clear_caches()
+            self.assertEqual(len(search.load_units("two-notes")), 1)
+        search.clear_caches()
+
+    def test_heading_less_vectors_use_their_own_file(self):
+        with mock.patch.object(config, "CONTEXT_HEADERS", False):
+            self.assertEqual(config.embeddings_path("fixed", "x").name, "embeddings_no_headers.npy")
+        self.assertEqual(config.embeddings_path("fixed", "x").name, "embeddings.npy")
+
+
 if __name__ == "__main__":
     unittest.main()
