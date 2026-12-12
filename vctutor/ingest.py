@@ -195,7 +195,9 @@ class Doc:
     pdf_path: str = ""  # absolute path, so pages can be rendered later
 
 
-NAME_RE = re.compile(r"^(?P<num>[\d.a-z]+(?:\s*&\s*[\d.a-z]+)*)\.?\s*-\s*(?P<title>.+)$")
+# A section number starts with a digit and is followed by " - ": "13.2.2 - Title", "12.1.1 & 12.2.1 - Title".
+# (Without those two rules "lecture-01.pdf" was read as section "lecture", title "01".)
+NAME_RE = re.compile(r"^(?P<num>\d[\d.a-z]*(?:\s*&\s*\d[\d.a-z]*)*)\.?\s+-\s+(?P<title>.+)$")
 SECTION_NUM_RE = re.compile(r"\b(\d+(?:\.\d+)+[a-z]?)\b")
 DATE_RE = re.compile(r"\s*[-–]?\s*\(?\d{4}-\d{2}-\d{2}\)?\s*$")
 
@@ -213,6 +215,7 @@ def parse_name(path: Path) -> tuple[str, str, str, list[str], str]:
     if "Slide Deck" in stem or "Slides" in stem:
         kind = "slide-deck notes"
     title = re.sub(r"\s*\((Lecture|Slide|Slides)[^)]*\)\s*$", "", stem).strip()  # drop "(Lecture 34)" etc.
+    had_suffix = title != stem
     lec = re.search(r"Lecture (\d+)", stem)
     m = NAME_RE.match(title)
     if m:  # starts with a section number
@@ -231,7 +234,7 @@ def parse_name(path: Path) -> tuple[str, str, str, list[str], str]:
             sections, chapter = [".".join(doc_id.split(".")[:2])], doc_id.split(".")[0]
         else:
             doc_id, sections, chapter = re.sub(r"\W+", "-", title).strip("-").lower() or "notes", [], ""
-    if lec and kind != "review":
+    if lec and kind != "review" and had_suffix:  # put back the "(Lecture 34)" that was split off above
         title = f"{title} (Lecture {lec.group(1)})"
     return doc_id, title, chapter, sections, kind
 
@@ -241,7 +244,7 @@ def find_pdfs(cfg: dict) -> tuple[list[Path], list[dict]]:
     if not root.is_dir():
         raise SystemExit(f"notes_dir not found: {root}")
     keep, skipped = [], []
-    for p in sorted(root.rglob("*.pdf")):
+    for p in _pdfs_under(root):
         rel = p.relative_to(root)
         if any(part in cfg["exclude_dirs"] for part in rel.parts[:-1]):
             skipped.append({"file": str(rel), "reason": "excluded folder"})
@@ -250,6 +253,11 @@ def find_pdfs(cfg: dict) -> tuple[list[Path], list[dict]]:
         else:
             keep.append(p)
     return keep, skipped
+
+
+def _pdfs_under(folder: Path) -> list[Path]:
+    """Every PDF under folder. rglob("*.pdf") is case-sensitive, so it would miss SCAN0001.PDF."""
+    return sorted(p for p in folder.rglob("*") if p.suffix.lower() == ".pdf" and p.is_file())
 
 
 def read_pdf(p: Path, root: Path) -> Doc | None:
@@ -302,7 +310,7 @@ def find_pdfs_in(folder: Path, skip_words: tuple[str, ...] = ("draft",)) -> list
     """Every PDF under folder, each with a suggested include flag (off if a folder or file
     name contains one of skip_words, like 'Older Drafts')."""
     out = []
-    for p in sorted(Path(folder).expanduser().rglob("*.pdf")):
+    for p in _pdfs_under(Path(folder).expanduser()):
         rel = str(p.relative_to(Path(folder).expanduser())).lower()
         out.append((p, not any(w in rel for w in skip_words)))
     return out
@@ -496,7 +504,7 @@ def build_collection(slug: str, name: str, keyboard: str, docs: list[Doc], skipp
     out.mkdir(parents=True, exist_ok=True)
     step(0.05, "Finding the sections in each note")
     built = [(d, *build_units(d)) for d in docs]
-    with config.units_path(slug).open("w") as f:
+    with config.units_path(slug).open("w", encoding="utf-8") as f:
         for _, units, _ in built:
             for u in units:
                 f.write(json.dumps(u, ensure_ascii=False) + "\n")
@@ -505,7 +513,7 @@ def build_collection(slug: str, name: str, keyboard: str, docs: list[Doc], skipp
         chunks = [c for d, units, line_unit in built for c in chunker(d, units, line_unit)]
         path = config.chunks_path(variant, slug)
         path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("w") as f:
+        with path.open("w", encoding="utf-8") as f:
             for c in chunks:
                 f.write(json.dumps(c, ensure_ascii=False) + "\n")
         counts[variant] = len(chunks)
@@ -516,7 +524,7 @@ def build_collection(slug: str, name: str, keyboard: str, docs: list[Doc], skipp
         "counts": counts,
         "fixed_chunking": {"words": config.CHUNK_WORDS, "overlap": config.CHUNK_OVERLAP_WORDS},
     }
-    config.manifest_path(slug).write_text(json.dumps(manifest, indent=2, ensure_ascii=False))
+    config.manifest_path(slug).write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
     search.clear_caches()
     for variant in config.CHUNKINGS:  # drop vectors left from an earlier build of this subject
         config.embeddings_path(variant, slug).unlink(missing_ok=True)
@@ -533,7 +541,7 @@ def build_collection(slug: str, name: str, keyboard: str, docs: list[Doc], skipp
     info = {"slug": slug, "name": name, "keyboard": keyboard, "source": source,
             "n_docs": len(docs), "n_pages": sum(d.n_pages for d in docs), "n_sections": counts["units"],
             "skipped": len(skipped)}
-    config.info_path(slug).write_text(json.dumps(info, indent=2, ensure_ascii=False))
+    config.info_path(slug).write_text(json.dumps(info, indent=2, ensure_ascii=False), encoding="utf-8")
     search.clear_caches()
     step(1.0, "Done")
     return info
@@ -550,6 +558,8 @@ def main() -> None:
     args = ap.parse_args()
 
     if args.dir:
+        if not Path(args.dir).expanduser().is_dir():
+            raise SystemExit(f"Folder not found: {Path(args.dir).expanduser()}")
         name = args.name or Path(args.dir).name
         found = find_pdfs_in(Path(args.dir))
         paths = [p for p, ok in found if ok or args.include_drafts]
@@ -560,6 +570,8 @@ def main() -> None:
         cfg = config.load_local_config()
         docs, skipped = load_docs(cfg)
         slug, name, keyboard, source = config.DEFAULT_COLLECTION, "Vector Calculus", "vector-calculus", cfg["notes_dir"]
+    if not docs:  # don't write an empty subject: it would show up in the app with nothing to search
+        raise SystemExit(f"No PDFs with readable text in {source} ({len(skipped)} skipped: scans have no text to search).")
     info = build_collection(slug, name, keyboard, docs, skipped, source, chunkings=config.CHUNKINGS,
                             progress=lambda f, m: print(f"  {m}") if m.startswith("Index") else None)
     print(f"[{slug}] {info['n_docs']} documents, {info['n_pages']} pages -> {info['n_sections']} sections; "

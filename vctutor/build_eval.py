@@ -67,9 +67,16 @@ def main() -> None:
         "|---|---|---|---|---|---|",
     ]
     methods = load_method_labels()
+    # On a clone without eval/private/, keep the Method column that is already in the sheet.
+    kept = {}
+    if not methods and REVIEW_PATH.exists():
+        for line in REVIEW_PATH.read_text(encoding="utf-8").splitlines():
+            cells = [c.strip() for c in line.split("|")]
+            if len(cells) >= 7 and cells[1][:1] == "P" and cells[1][1:].isdigit():
+                kept[cells[1]] = cells[4]
     out += [
         f"| {q['id']} | {q['question']} | {', '.join(q['expected_sections'])} | "
-        f"{methods.get(q['id'], {}).get('method', '')} | `{q['answer']}` | {q['kind']} |"
+        f"{methods.get(q['id'], {}).get('method') or kept.get(q['id'], '')} | `{q['answer']}` | {q['kind']} |"
         for q in comp
     ]
     out += [
