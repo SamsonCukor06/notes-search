@@ -1,6 +1,7 @@
 """Experiments on the test set (eval/questions.json).
 
     python -m vctutor.evaluate retrieval      # no API key needed
+    python -m vctutor.evaluate retrieval --collection sample-notes --questions eval/sample_questions.json
     python -m vctutor.evaluate retrieval --method-first   # Claude names each method first (key needed)
     python -m vctutor.evaluate answers        # needs ANTHROPIC_API_KEY; ~50 problems x 6 setups
 
@@ -44,23 +45,28 @@ def first_good_rank(hits: list[dict], expected: list[str], review_ok: bool = Fal
     return None
 
 
-def retrieval_experiment(questions: list[dict], depth: int = 10, method_first: bool = False) -> dict:
-    """With method_first, every question also gets Claude's method query (needs an API key)."""
+def retrieval_experiment(questions: list[dict], depth: int = 10, method_first: bool = False,
+                         collection: str = config.DEFAULT_COLLECTION,
+                         methods: tuple[str, ...] | None = None) -> dict:
+    """With method_first, every question also gets Claude's method query (needs an API key).
+    methods limits which searches run (("bm25",) needs no embedding model)."""
     extra = {}
     if method_first:
         from .rewrite import rewrite_query
 
         extra = {q["id"]: [rewrite_query(q["question"])["search_query"]] for q in questions}
-    units = load_units()
-    labeled = {q["id"]: method_units(q["id"], units) for q in questions if q["id"] in load_method_labels()}
+    units = load_units(collection)
+    # the method labels were written for the default collection's notes only
+    labels = load_method_labels() if collection == config.DEFAULT_COLLECTION else {}
+    labeled = {q["id"]: method_units(q["id"], units) for q in questions if q["id"] in labels}
     rows, rows_lenient, rows_method = {}, {}, {}
     per_question = []
     for chunking in config.CHUNKINGS:
-        for method in METHODS:
+        for method in (methods or tuple(METHODS)):
             ranks, lenient, mranks = [], [], []
             for q in questions:
                 hits = search(q["question"], method=method, k=depth, chunking=chunking,
-                              extra_queries=extra.get(q["id"]))
+                              extra_queries=extra.get(q["id"]), collection=collection)
                 rank = first_good_rank(hits, q["expected_sections"])
                 ranks.append(rank)
                 lenient.append(first_good_rank(hits, q["expected_sections"], review_ok=True))
@@ -79,6 +85,8 @@ def retrieval_experiment(questions: list[dict], depth: int = 10, method_first: b
 
 def _metrics(ranks: list[int | None]) -> dict:
     n = len(ranks)
+    if n == 0:
+        return {"n": 0, "recall@1": 0.0, "recall@5": 0.0, "mrr@10": 0.0}
     return {
         "n": n,
         "recall@1": sum(1 for r in ranks if r == 1) / n,
@@ -87,19 +95,25 @@ def _metrics(ranks: list[int | None]) -> dict:
     }
 
 
-def report_retrieval(questions: list[dict], method_first: bool = False) -> str:
-    res = retrieval_experiment(questions, method_first=method_first)
+def report_retrieval(questions: list[dict], method_first: bool = False,
+                     collection: str = config.DEFAULT_COLLECTION,
+                     methods: tuple[str, ...] | None = None) -> str:
+    res = retrieval_experiment(questions, method_first=method_first, collection=collection, methods=methods)
     groups = {
         "all": [True] * len(questions),
         "concept": [q["type"] == "concept" for q in questions],
         "computation": [q["type"] == "computation" for q in questions],
     }
     title = "Retrieval experiment" + (" with method-first queries" if method_first else "")
+    if collection != config.DEFAULT_COLLECTION:
+        title += f" on {collection}"
     lines = [f"# {title} ({datetime.now():%Y-%m-%d %H:%M})", "",
              f"{len(questions)} questions. A hit = a chunk from the expected section. "
              "MRR@10 = average of 1/rank of the first hit (0 if none in the top 10).", ""]
     summary = {}
     for gname, mask in groups.items():
+        if not any(mask):  # e.g. the sample questions have no computation problems
+            continue
         lines += [f"## {gname} ({sum(mask)} questions)", "",
                   "| Chunking | Method | recall@1 | recall@5 | MRR@10 | recall@5 if review notes count |",
                   "|---|---|---|---|---|---|"]
@@ -137,6 +151,8 @@ def report_retrieval(questions: list[dict], method_first: bool = False) -> str:
         lines.append(f"- {chunking}/{method}: {', '.join(miss) or 'none'}")
     lines.append("")
     stamp = ("method_first_" if method_first else "") + datetime.now().strftime("%Y%m%d_%H%M")
+    if collection != config.DEFAULT_COLLECTION:
+        stamp = f"{collection}_{stamp}"
     config.RESULTS_DIR.mkdir(exist_ok=True)
     (config.RESULTS_DIR / f"retrieval_{stamp}.json").write_text(
         json.dumps({"summary": summary, "per_question": res["per_question"]}, indent=1))
@@ -199,14 +215,20 @@ def main() -> None:
     r = sub.add_parser("retrieval")
     r.add_argument("--method-first", action="store_true",
                    help="also search for Claude's description of the method (needs ANTHROPIC_API_KEY)")
+    r.add_argument("--collection", default=config.DEFAULT_COLLECTION,
+                   help="which set of notes to search (default: %(default)s)")
+    r.add_argument("--questions", help="question file to score (default: eval/questions.json)")
+    r.add_argument("--methods", nargs="+", choices=list(METHODS),
+                   help="only these searches (bm25 alone needs no embedding model)")
     a = sub.add_parser("answers")
     a.add_argument("--setups", nargs="+", choices=list(ANSWER_SETUPS), default=list(ANSWER_SETUPS))
     a.add_argument("--limit", type=int, help="only the first N problems (a cheap trial run)")
     a.add_argument("--model", default=config.CLAUDE_MODEL)
     args = ap.parse_args()
-    questions = load_questions()
+    questions = load_questions(getattr(args, "questions", None))
     if args.cmd == "retrieval":
-        print(report_retrieval(questions, method_first=args.method_first))
+        print(report_retrieval(questions, method_first=args.method_first, collection=args.collection,
+                               methods=tuple(args.methods) if args.methods else None))
     else:
         print(answers_experiment(questions, args.setups, args.limit, args.model))
 

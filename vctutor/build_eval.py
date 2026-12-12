@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 from collections import Counter
+from pathlib import Path
 
 from . import config
 from .labels import load_method_labels
@@ -17,8 +18,10 @@ REVIEW_PATH = config.ROOT / "eval" / "REVIEW.md"
 METHOD_REVIEW_PATH = config.ROOT / "eval" / "private" / "METHOD_REVIEW.md"
 
 
-def load_questions() -> list[dict]:
-    return json.loads(QUESTIONS_PATH.read_text())
+def load_questions(path: str | Path | None = None) -> list[dict]:
+    """The 100-question test set, or another question file with the same fields
+    (such as eval/sample_questions.json for the sample notes)."""
+    return json.loads(Path(path or QUESTIONS_PATH).read_text())
 
 
 def save_questions(questions: list[dict]) -> None:
