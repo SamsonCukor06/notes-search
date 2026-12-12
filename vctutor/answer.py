@@ -66,8 +66,9 @@ has_credentials = config.has_credentials
 def extract_final(text: str | None) -> str | None:
     if not text:
         return None
-    found = re.findall(r"^\s*\**FINAL:?\**\s*:?\s*(.+?)\s*$", text, flags=re.MULTILINE)
-    return found[-1].strip("`$ ") if found else None
+    # "FINAL: 2*pi", "**FINAL:** 2*pi" or "**FINAL: 2*pi**", but not a sentence that starts "FINALLY"
+    found = re.findall(r"^\s*\**\s*FINAL\b\**\s*:\s*\**\s*(.+?)\s*$", text, flags=re.MULTILINE)
+    return found[-1].strip("`$* ") if found else None
 
 
 def answer(
