@@ -15,7 +15,7 @@ Built with [Claude Code](https://claude.com/claude-code). Claude wrote most of t
 ## Where it's at
 - Working: the search pipeline, the Mac app, the search experiments, and unit tests that run on every push.
 - Not done yet: the answer experiment (needs an API key) and a Windows version.
-- My notes aren't included, since they're from a university course. The repo has a small set of sample notes instead, so you can run everything without them, or point it at your own PDFs.
+- My notes aren't included, since they're from a university course. The repo has a small set of sample notes instead, so you can run the search, the app and the tests without them, or point it at your own PDFs. (The answer commands and the 100-question experiment still expect the default `vector-calculus` collection.)
 
 ## Try it with the sample notes
 
@@ -26,7 +26,7 @@ python -m vctutor.ingest --dir sample_notes --name "Sample Notes" --keyboard vec
 streamlit run app.py     # then open http://localhost:8501
 ```
 
-The first run downloads the search model once (about 130 MB). Then try a search like `Line integral along r(t) = ⟨t, t²⟩`, or open `http://localhost:8501/?q=second derivative test` to go straight to a search.
+The first run downloads the search model once (about 65 MB). Then try a search like `Line integral along r(t) = ⟨t, t²⟩`, or open `http://localhost:8501/?q=second derivative test` to go straight to a search.
 
 `sample_notes/` holds eight short notes on vector calculus topics (15 pages), written with Claude for this repo, with their LaTeX sources in `sample_notes/tex/`. They're under the same MIT license as the code. `eval/sample_questions.json` has 18 questions for them:
 
@@ -39,12 +39,12 @@ With only eight notes almost every setup scores near 100%, so this measures noth
 ## Notes Search (the desktop app)
 
 **Using it:**
-1. There's no download yet, so build the app (see **Building it** below) or run `python desktop.py` from source. Then drag **Notes Search.app** into Applications. It runs on Apple Silicon Macs (M1 or later) with macOS 12 or newer.
+1. There's no download yet, so build the app (see **Building it** below) or run `python desktop.py` from source (after `pip install -r requirements-app.txt`; it keeps its own notes folder, separate from the command-line tools). Then drag **Notes Search.app** into Applications. It runs on Apple Silicon Macs (M1 or later) with macOS 12 or newer.
 2. Open it. The first time, macOS blocks it, because the app isn't signed with a paid Apple developer ID. Open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** (on older macOS, right-click the app and choose **Open**). After that it opens normally.
 3. Click **Add notes**, name the subject, pick its symbol keyboard, and either upload PDFs or point at a folder of them. Indexing about 100 pages takes under a minute.
 4. Pick the subject, then paste a problem or type a topic. The matching sections of your notes appear as images of the actual pages, best match first.
 
-**Privacy:** notes, indexes and settings stay in `~/Library/Application Support/Notes Search`. Nothing is uploaded, and the search model ships inside the app, so searching works offline. Method-first search (optional) is the only feature that contacts the internet, and only if you set your own `ANTHROPIC_API_KEY`.
+**Privacy:** notes, indexes and settings stay in `~/Library/Application Support/Notes Search`. Your notes are never uploaded, and the search model ships inside the app, so searching works offline. Two things do use the internet when it's there: the page loads its two fonts from Google Fonts (offline it falls back to system fonts), and method-first search (optional, off by default) sends the text of your question to the Claude API. That one only turns on if `ANTHROPIC_API_KEY` is set where the app is started, which means starting it from a terminal; an app opened from Finder doesn't see shell variables.
 
 **What works best:** typed or LaTeX PDFs. Scanned or handwritten pages have no text to search, so the app skips them and says so.
 
@@ -72,12 +72,12 @@ PDF notes ──► ingest ──► chunks ──► search ──► top 5 pas
    - Notes are grouped into **collections**, one per subject, each with its own index under `data/collections/<subject>/`.
 2. **Two chunkings:**
    - `fixed`: windows of 220 words with 40 words of overlap (491 chunks)
-   - `section`: split at the bold headings in the notes, so each chunk is one definition or example (849 chunks)
+   - `section`: split at the bold headings in the notes, so each chunk is one definition or example (847 chunks)
 3. **Three search methods** (`vctutor/search.py`):
    - `embedding`: [BAAI/bge-small-en-v1.5](https://huggingface.co/BAAI/bge-small-en-v1.5), a free local model run through ONNX Runtime (fastembed), with cosine similarity in NumPy. It gives the same vectors as the PyTorch version (cosine 1.0000 on the notes) about 40% faster, and keeps PyTorch out of the app.
    - `bm25`: keyword search
    - `hybrid`: reciprocal rank fusion of the two
-4. **Whole sections ("units")**: the ingester also cuts each note at its section and "Example" headings, which are set larger than body text. Each unit keeps a whole worked example together, Step 1 through the conclusion (417 units, median 174 words).
+4. **Whole sections ("units")**: the ingester also cuts each note at its section and "Example" headings, which are set larger than body text. Each unit keeps a whole worked example together, Step 1 through the conclusion (431 units, median 175 words).
    - Search runs on the small chunks.
    - Each hit is then widened to its unit (small-to-big retrieval), so the answer and the demo see the full example instead of steps 2–3 alone. Several hits in one unit merge.
 5. **Method-first search** (`vctutor/rewrite.py`, optional, needs an API key). Questions usually name the topic but not the method: a line-integral problem says "line integral" but not "parametrize the curve". So search returns general notes on the topic.
@@ -88,7 +88,7 @@ PDF notes ──► ingest ──► chunks ──► search ──► top 5 pas
    - Claude takes definitions and methods from the passages, cites passage IDs, and says what's missing when the notes don't cover something.
    - `--method none` asks Claude with no notes (closed book).
 7. **SymPy tool** (`vctutor/tools.py`, `vctutor/mathtools.py`): Claude can send one SymPy expression at a time, for example `curl(vec(x*y, y*z, z*x))` or `integrate(x*y**2, (x, 0, 2), (y, 0, 3))`, and gets the exact result back.
-   - The input is checked against a small character set, and dunder access is blocked, so it can't reach Python internals.
+   - The input must pass a character filter and then a check of its syntax tree: only numbers, the listed math names, `+ - * / **`, tuples and lists, and a few methods like `.subs` are allowed. (The first version had only the character filter, and a code review showed it could be bypassed by spelling a string out of digits and method calls. There's a regression test for that now.)
    - Each call has a 20-second limit.
 
 ## Test set (`eval/`)
@@ -161,13 +161,13 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
 cp local_config.example.json local_config.json   # then set notes_dir to your folder of PDFs
-python -m vctutor.ingest          # PDFs -> data/fixed and data/section chunks
-python -m vctutor.search build    # embed the chunks (downloads the ~130 MB model once)
+python -m vctutor.ingest          # PDFs -> data/collections/vector-calculus/ (sections, chunks, embeddings; downloads the ~65 MB model once)
 python -m vctutor.search "What does the curl measure?"   # compare the search methods
 
 python -m vctutor.build_eval            # answer key + eval/REVIEW.md
 python -m vctutor.evaluate retrieval    # search experiment (no API key needed)
-VCT_CONTEXT_HEADERS=0 python -m vctutor.search build   # rebuild the index without section headings, to compare
+VCT_CONTEXT_HEADERS=0 python -m vctutor.search build        # a second index without section headings (kept in its own file)
+VCT_CONTEXT_HEADERS=0 python -m vctutor.evaluate retrieval  # score that one, to compare with the run above
 python -m unittest discover tests       # unit tests (no model download or API key needed)
 
 export ANTHROPIC_API_KEY=...            # from console.anthropic.com
