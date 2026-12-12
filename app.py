@@ -225,6 +225,11 @@ st.markdown(
 
 st.session_state.setdefault("query", "")
 st.session_state.setdefault("nonce", 0)
+# A link that ends in ?q=... opens with that search already run (once per session).
+if "q" in st.query_params and not st.session_state.get("link_query_used"):
+    st.session_state.query = str(st.query_params["q"]).strip()
+    st.session_state.nonce += 1
+    st.session_state.link_query_used = True
 
 
 def on_subject_change() -> None:
