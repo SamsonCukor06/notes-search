@@ -5,12 +5,15 @@
 from __future__ import annotations
 
 import json
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import sympy as sp
 
-from vctutor import ingest, mathtools
+from vctutor import config, evaluate, ingest, mathtools, render, search
+from vctutor.build_eval import load_questions
 from vctutor.answer import answer, extract_final
 from vctutor.tools import run_tool
 
@@ -295,6 +298,74 @@ class TestToolAndLoop(unittest.TestCase):
         self.assertIn("parametrize", out["method"])
         self.assertEqual(sent[0]["output_config"]["format"]["type"], "json_schema")
         self.assertEqual(sent[0]["output_config"]["effort"], "low")
+
+
+class TestSampleNotes(unittest.TestCase):
+    """End to end on the PDFs in sample_notes/: read them, build sections and chunks in a
+    temporary folder, and search them with BM25 (so no embedding model is downloaded)."""
+
+    SLUG = "sample-notes"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.patcher = mock.patch.object(config, "COLLECTIONS_DIR", Path(cls.tmp.name))
+        cls.patcher.start()
+        search.clear_caches()
+        root = config.ROOT / "sample_notes"
+        docs, skipped = ingest.load_pdfs([p for p, _ in ingest.find_pdfs_in(root)], root)
+        cls.info = ingest.build_collection(cls.SLUG, "Sample Notes", "vector-calculus", docs, skipped,
+                                           source=str(root), chunkings=())  # () = skip the embeddings
+        cls.questions = load_questions(config.ROOT / "eval" / "sample_questions.json")
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.patcher.stop()
+        search.clear_caches()
+        cls.tmp.cleanup()
+
+    def test_every_note_is_read_and_split_into_sections(self):
+        self.assertEqual((self.info["n_docs"], self.info["skipped"]), (8, 0))
+        units = search.load_units(self.SLUG)
+        self.assertGreaterEqual(len(units), 25)
+        headings = " | ".join(u["heading"] for u in units.values())
+        self.assertIn("2. The parametric method", headings)
+        self.assertIn("Example: finding a potential function", headings)
+
+    def test_integral_signs_survive_extraction(self):
+        text = " ".join(c["text"] for c in search.load_chunks("fixed", self.SLUG) if c["doc_id"] == "3.1")
+        self.assertIn("∫", text)  # LaTeX's big-operator font comes out of the PDF as the letter Z
+        self.assertNotIn("ZZ", text)
+
+    def test_keyword_search_finds_the_right_note(self):
+        for query, doc in [("second derivative test saddle point", "2.2"),
+                           ("switch to polar coordinates over a disk", "3.1"),
+                           ("paddle wheel in a fluid", "4.2"),
+                           ("plane through three points", "1.2")]:
+            hits = search.search(query, method="bm25", k=3, collection=self.SLUG)
+            self.assertEqual(hits[0]["doc_id"], doc, query)
+
+    def test_hits_widen_to_whole_sections_with_page_regions(self):
+        hits = search.search("find a potential function", method="bm25", k=3, collection=self.SLUG)
+        units = search.expand_to_units(hits, collection=self.SLUG)
+        self.assertTrue(units and units[0]["matched"])
+        region = units[0]["regions"][0]
+        png = render.render_region(render.unit_pdf(units[0]), region["page"], region["bbox"], dpi=72)
+        self.assertEqual(png[:8], b"\x89PNG\r\n\x1a\n")
+
+    def test_sample_questions_are_scored(self):
+        sections = {s for u in search.load_units(self.SLUG).values() for s in u["sections"]}
+        for q in self.questions:
+            self.assertTrue(set(q["expected_sections"]) <= sections, q["id"])
+        res = evaluate.retrieval_experiment(self.questions, collection=self.SLUG, methods=("bm25",))
+        for (chunking, method), ranks in res["rows"].items():
+            m = evaluate._metrics(ranks)
+            self.assertEqual(m["n"], len(self.questions))
+            self.assertGreaterEqual(m["recall@5"], 0.9, f"{chunking}/{method}")
+        self.assertEqual(res["method_ids"], [])  # method labels belong to the private notes only
+
+    def test_empty_group_has_zero_metrics(self):
+        self.assertEqual(evaluate._metrics([])["recall@5"], 0.0)
 
 
 if __name__ == "__main__":

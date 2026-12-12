@@ -74,7 +74,7 @@ def load_chunks(chunking: str = config.DEFAULT_CHUNKING, collection: str = C) ->
     path = config.chunks_path(chunking, collection)
     if not path.exists():
         raise SystemExit(f"No chunks for '{collection}' yet. Run: python -m vctutor.ingest")
-    return [json.loads(line) for line in path.open()]
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
 class _OnnxEmbedder:
@@ -203,7 +203,8 @@ def load_units(collection: str = C) -> dict[str, dict]:
     path = config.units_path(collection)
     if not path.exists():
         raise SystemExit(f"No units for '{collection}' yet. Run: python -m vctutor.ingest")
-    return {u["unit_id"]: u for u in map(json.loads, path.open())}
+    lines = path.read_text(encoding="utf-8").splitlines()
+    return {u["unit_id"]: u for u in map(json.loads, (ln for ln in lines if ln.strip()))}
 
 
 def clear_caches() -> None:
