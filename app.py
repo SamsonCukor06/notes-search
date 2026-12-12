@@ -317,11 +317,19 @@ if current:
             if method_first and has_credentials():
                 from vctutor.rewrite import rewrite_query
 
-                rw = rewrite_query(query)
+                try:
+                    rw = rewrite_query(query)
+                except SystemExit as e:  # key rejected, no internet, rate limit: search without it
+                    st.warning(f"Method-first search didn't run, so this is a plain search. {e}")
+                    rw = {}
                 extra = [rw["search_query"]] if rw.get("search_query") else None
                 method_note = rw.get("method")
-            units = expand_to_units(search(query, method=method, k=k, chunking=chunking, extra_queries=extra,
-                                           collection=slug), collection=slug)
+            try:
+                units = expand_to_units(search(query, method=method, k=k, chunking=chunking, extra_queries=extra,
+                                               collection=slug), collection=slug)
+            except SystemExit as e:  # e.g. the index is out of date; show the reason instead of a blank page
+                st.error(str(e))
+                units = []
 
         if not units:
             st.markdown('<div class="empty">No matching pages found. Try adding more of the problem.</div>',
@@ -336,8 +344,12 @@ if current:
             for i, u in enumerate(units, start=1):
                 label = f":blue-badge[Best match] {source_label(u)}" if i == 1 else source_label(u)
                 with st.expander(label, expanded=i == 1, icon=":material/menu_book:"):
-                    for region in u["regions"]:
-                        st.image(page_image(unit_pdf(u), region["page"], tuple(region["bbox"])), width="stretch")
+                    try:
+                        for region in u["regions"]:
+                            st.image(page_image(unit_pdf(u), region["page"], tuple(region["bbox"])), width="stretch")
+                    except Exception:  # the PDF was moved, renamed or deleted after the subject was added
+                        st.warning("This note's PDF isn't where it was when you added the subject, so its page "
+                                   "can't be shown. Add the subject again to fix it.")
                     if show_ids:
                         st.caption(f"{u['unit_id']} · matched {', '.join(u['matched'])}")
                     if show_text:
