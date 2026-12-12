@@ -38,7 +38,10 @@ def chunks_path(chunking: str = DEFAULT_CHUNKING, collection: str = DEFAULT_COLL
 
 
 def embeddings_path(chunking: str = DEFAULT_CHUNKING, collection: str = DEFAULT_COLLECTION) -> Path:
-    return collection_dir(collection) / chunking / "embeddings.npy"
+    # The comparison index built with VCT_CONTEXT_HEADERS=0 has its own file, so it can never
+    # replace the normal one by accident.
+    name = "embeddings.npy" if CONTEXT_HEADERS else "embeddings_no_headers.npy"
+    return collection_dir(collection) / chunking / name
 
 
 def units_path(collection: str = DEFAULT_COLLECTION) -> Path:

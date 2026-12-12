@@ -54,7 +54,7 @@ def retrieval_experiment(questions: list[dict], depth: int = 10, method_first: b
     if method_first:
         from .rewrite import rewrite_query
 
-        extra = {q["id"]: [rewrite_query(q["question"])["search_query"]] for q in questions}
+        extra = {q["id"]: [rewrite_query(q["question"])["search_query"]] for q in questions}  # search() drops empty ones
     units = load_units(collection)
     # the method labels were written for the default collection's notes only
     labels = load_method_labels() if collection == config.DEFAULT_COLLECTION else {}

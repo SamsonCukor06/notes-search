@@ -48,6 +48,8 @@ _MATH_WORDS = [  # order matters: longer symbols first
 def normalize_query(q: str) -> str:
     """Write a pasted question's math symbols the way the indexed notes text spells them:
     t⁴ -> t^4, ⟨a, b⟩ -> <a, b>, ∫ -> 'integral', ∇× -> 'curl', y″ -> y''."""
+    q = re.sub(r"∇\s*×", " curl ", q)  # pasted text often has spaces: "∇ × F", "∇ · F"
+    q = re.sub(r"∇\s*[·⋅•]", " divergence ", q)
     for sym, word in _MATH_WORDS[:11]:  # inverse/transpose marks before superscript digits
         q = q.replace(sym, word)
     q = re.sub(r"[⁰¹²³⁴⁵⁶⁷⁸⁹]+", lambda m: "^" + m.group(0).translate(_SUPERSCRIPTS), q)
@@ -74,7 +76,8 @@ def load_chunks(chunking: str = config.DEFAULT_CHUNKING, collection: str = C) ->
     path = config.chunks_path(chunking, collection)
     if not path.exists():
         raise SystemExit(f"No chunks for '{collection}' yet. Run: python -m vctutor.ingest")
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    # split on "\n" only: str.splitlines() also breaks on U+2028 and friends, which note text can contain
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").split("\n") if line.strip()]
 
 
 class _OnnxEmbedder:
@@ -162,7 +165,12 @@ def embedding_search(query: str, k: int, chunking: str, collection: str = C) -> 
 
 
 def bm25_search(query: str, k: int, chunking: str, collection: str = C) -> list[tuple[int, float]]:
-    return _ranked(np.asarray(bm25(chunking, collection).get_scores(tokenize(query))), k)
+    """Chunks that share at least one keyword with the query, best first. A chunk with score 0
+    matched nothing, so it is left out (otherwise hybrid search would give it rank credit)."""
+    if not load_chunks(chunking, collection):
+        return []
+    scores = np.asarray(bm25(chunking, collection).get_scores(tokenize(query)))
+    return [(i, s) for i, s in _ranked(scores, k) if s > 0]
 
 
 def rrf(ranked_lists: list[list[tuple[int, float]]], k: int, rrf_k: int = 60) -> list[tuple[int, float]]:
@@ -190,6 +198,7 @@ def search(query: str, method: str = "embedding", k: int = config.TOP_K,
     and all the ranked lists are merged with reciprocal rank fusion."""
     chunks = load_chunks(chunking, collection)
     query = normalize_query(query)
+    extra_queries = [q for q in (extra_queries or []) if q and q.strip()]
     if extra_queries:
         lists = [METHODS[method](q, pool, chunking, collection) for q in [query, *map(normalize_query, extra_queries)]]
         ranked = rrf(lists, k)
@@ -203,7 +212,7 @@ def load_units(collection: str = C) -> dict[str, dict]:
     path = config.units_path(collection)
     if not path.exists():
         raise SystemExit(f"No units for '{collection}' yet. Run: python -m vctutor.ingest")
-    lines = path.read_text(encoding="utf-8").splitlines()
+    lines = path.read_text(encoding="utf-8").split("\n")
     return {u["unit_id"]: u for u in map(json.loads, (ln for ln in lines if ln.strip()))}
 
 
