@@ -1,0 +1,57 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{parskip}
+\newcommand{\vv}[1]{\langle #1 \rangle}
+\newcommand{\step}[1]{\par\medskip\noindent\textbf{#1}\par\nopagebreak}
+\newcommand{\F}{\mathbf{F}}
+\newcommand{\rr}{\mathbf{r}}
+\newcommand{\uu}{\mathbf{u}}
+\newcommand{\vvec}{\mathbf{v}}
+\newcommand{\aaa}{\mathbf{a}}
+\newcommand{\bb}{\mathbf{b}}
+\newcommand{\nn}{\mathbf{n}}
+\begin{document}
+\begin{center}{\LARGE\bfseries Cross Product and Planes}\\[4pt]
+{\small Sample notes for Notes Search. Original text, free to reuse (MIT license).}\end{center}
+
+\section*{1. The cross product}
+The cross product $\uu \times \vvec$ of two vectors in space is a new vector that is perpendicular to both of them. Compute it as a determinant:
+\[ \uu \times \vvec = \begin{vmatrix} \mathbf{i} & \mathbf{j} & \mathbf{k} \\ u_1 & u_2 & u_3 \\ v_1 & v_2 & v_3 \end{vmatrix}
+= \vv{u_2 v_3 - u_3 v_2,\; u_3 v_1 - u_1 v_3,\; u_1 v_2 - u_2 v_1} . \]
+Its direction follows the right-hand rule, and its length is
+\[ |\uu \times \vvec| = |\uu|\,|\vvec| \sin\theta , \]
+which is the area of the parallelogram with sides $\uu$ and $\vvec$.
+
+\subsection*{Example: a vector perpendicular to two given vectors}
+Find a vector perpendicular to both $\uu = \vv{1, 0, 2}$ and $\vvec = \vv{3, 1, 0}$.
+
+\step{Step 1: Expand the determinant}
+$\uu \times \vvec = \vv{(0)(0) - (2)(1),\; (2)(3) - (1)(0),\; (1)(1) - (0)(3)} = \vv{-2, 6, 1}$.
+
+\step{Step 2: Check with dot products}
+$\vv{-2, 6, 1} \cdot \vv{1, 0, 2} = -2 + 0 + 2 = 0$ and $\vv{-2, 6, 1} \cdot \vv{3, 1, 0} = -6 + 6 + 0 = 0$. Both are zero, so the answer is perpendicular to both vectors.
+
+\subsection*{Example: area of a triangle}
+The triangle with sides $\uu$ and $\vvec$ is half of the parallelogram, so its area is $\tfrac12 |\uu \times \vvec| = \tfrac12 \sqrt{4 + 36 + 1} = \tfrac12\sqrt{41}$.
+
+\section*{2. Equation of a plane}
+A plane is fixed by one point $P_0 = (x_0, y_0, z_0)$ on it and a normal vector $\nn = \vv{a, b, c}$ perpendicular to it. A point $(x, y, z)$ lies on the plane exactly when the vector from $P_0$ to it is perpendicular to $\nn$:
+\[ a(x - x_0) + b(y - y_0) + c(z - z_0) = 0 . \]
+
+\subsection*{Example: the plane through three points}
+Find the plane through $P(1, 0, 0)$, $Q(0, 1, 0)$ and $R(0, 0, 2)$.
+
+\step{Step 1: Two vectors in the plane}
+$\overrightarrow{PQ} = \vv{-1, 1, 0}$ and $\overrightarrow{PR} = \vv{-1, 0, 2}$.
+
+\step{Step 2: Their cross product is a normal vector}
+$\nn = \overrightarrow{PQ} \times \overrightarrow{PR} = \vv{(1)(2) - (0)(0),\; (0)(-1) - (-1)(2),\; (-1)(0) - (1)(-1)} = \vv{2, 2, 1}$.
+
+\step{Step 3: Point-normal form}
+Using $P$: $2(x - 1) + 2y + z = 0$, which simplifies to $2x + 2y + z = 2$. Check: $Q$ gives $2$ and $R$ gives $2$.
+
+\subsection*{Application: torque}
+A force $\F$ applied at position $\rr$ from a pivot produces the torque $\boldsymbol{\tau} = \rr \times \F$. Its length measures the turning effect and its direction is the axis of rotation.
+
+\end{document}

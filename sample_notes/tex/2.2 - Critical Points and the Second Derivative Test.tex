@@ -1,0 +1,53 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{parskip}
+\newcommand{\vv}[1]{\langle #1 \rangle}
+\newcommand{\step}[1]{\par\medskip\noindent\textbf{#1}\par\nopagebreak}
+\newcommand{\F}{\mathbf{F}}
+\newcommand{\rr}{\mathbf{r}}
+\newcommand{\uu}{\mathbf{u}}
+\newcommand{\vvec}{\mathbf{v}}
+\newcommand{\aaa}{\mathbf{a}}
+\newcommand{\bb}{\mathbf{b}}
+\newcommand{\nn}{\mathbf{n}}
+\begin{document}
+\begin{center}{\LARGE\bfseries Critical Points and the Second Derivative Test}\\[4pt]
+{\small Sample notes for Notes Search. Original text, free to reuse (MIT license).}\end{center}
+
+\section*{1. Critical points}
+A critical point of $f(x, y)$ is a point where both partial derivatives are zero (or where one fails to exist):
+\[ f_x = 0 \quad\text{and}\quad f_y = 0 . \]
+Local maximums and local minimums can only happen at critical points, so the first job is to solve these two equations together.
+
+\section*{2. The second derivative test}
+At a critical point $(a, b)$ compute the discriminant
+\[ D = f_{xx}\, f_{yy} - (f_{xy})^2 , \]
+which is the determinant of the Hessian matrix of second partial derivatives. Then:
+
+\begin{itemize}
+\item If $D > 0$ and $f_{xx} > 0$, the point is a local minimum.
+\item If $D > 0$ and $f_{xx} < 0$, the point is a local maximum.
+\item If $D < 0$, the point is a saddle point: the surface goes up in some directions and down in others.
+\item If $D = 0$, the test says nothing.
+\end{itemize}
+
+\subsection*{Example: find and classify the critical points}
+Classify the critical points of $f(x, y) = x^3 + y^3 - 3xy$.
+
+\step{Step 1: Set the first partial derivatives to zero}
+$f_x = 3x^2 - 3y = 0$ gives $y = x^2$. $f_y = 3y^2 - 3x = 0$ gives $x = y^2$.
+
+\step{Step 2: Solve the system}
+Substituting, $x = x^4$, so $x = 0$ or $x = 1$. The critical points are $(0, 0)$ and $(1, 1)$.
+
+\step{Step 3: Second partial derivatives}
+$f_{xx} = 6x$, $f_{yy} = 6y$ and $f_{xy} = -3$, so $D = 36xy - 9$.
+
+\step{Step 4: Classify each point}
+At $(0, 0)$: $D = -9 < 0$, a saddle point. At $(1, 1)$: $D = 27 > 0$ and $f_{xx} = 6 > 0$, a local minimum with value $f(1, 1) = -1$.
+
+\subsection*{Why a negative discriminant means a saddle}
+When $D < 0$ the surface curves upward along one direction through the point and downward along another, like a mountain pass. Neither a maximum nor a minimum can look like that.
+
+\end{document}

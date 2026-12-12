@@ -1,0 +1,53 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{parskip}
+\newcommand{\vv}[1]{\langle #1 \rangle}
+\newcommand{\step}[1]{\par\medskip\noindent\textbf{#1}\par\nopagebreak}
+\newcommand{\F}{\mathbf{F}}
+\newcommand{\rr}{\mathbf{r}}
+\newcommand{\uu}{\mathbf{u}}
+\newcommand{\vvec}{\mathbf{v}}
+\newcommand{\aaa}{\mathbf{a}}
+\newcommand{\bb}{\mathbf{b}}
+\newcommand{\nn}{\mathbf{n}}
+\begin{document}
+\begin{center}{\LARGE\bfseries Curl, Divergence and Green's Theorem}\\[4pt]
+{\small Sample notes for Notes Search. Original text, free to reuse (MIT license).}\end{center}
+
+\section*{1. Divergence}
+The divergence of $\F = \vv{P, Q, R}$ is the scalar
+\[ \operatorname{div} \F = \nabla \cdot \F = P_x + Q_y + R_z . \]
+It measures how much the field spreads out from a point: the net flow out of a tiny box around the point, per unit volume. Positive divergence means a source and negative divergence means a sink.
+
+\section*{2. Curl}
+The curl is the vector
+\[ \operatorname{curl} \F = \nabla \times \F = \vv{R_y - Q_z,\; P_z - R_x,\; Q_x - P_y} . \]
+It measures rotation. Picture a tiny paddle wheel placed in a moving fluid: it spins fastest when its axis points along the curl, and the length of the curl tells you how fast it spins. A field with zero curl everywhere is called irrotational.
+
+\subsection*{Example: divergence and curl of one field}
+For $\F = \vv{xy, yz, zx}$:
+$\operatorname{div} \F = y + z + x$, and
+$\operatorname{curl} \F = \vv{0 - y,\; 0 - z,\; 0 - x} = \vv{-y, -z, -x}$.
+
+\section*{3. Green's theorem}
+Let $C$ be a simple closed curve in the plane, traced counterclockwise, and let $D$ be the region inside it. If $P$ and $Q$ have continuous partial derivatives on $D$, then
+\[ \oint_C P\, dx + Q\, dy = \iint_D (Q_x - P_y)\, dA . \]
+Green's theorem trades a line integral around the boundary for a double integral over the inside, which is often easier.
+
+\subsection*{Example: a line integral around a square}
+Evaluate $\oint_C xy\, dx + x^2\, dy$ counterclockwise around the square $[0, 1] \times [0, 1]$.
+
+\step{Step 1: Compute the integrand}
+$Q_x - P_y = 2x - x = x$.
+
+\step{Step 2: Integrate over the square}
+$\int_0^1\!\int_0^1 x\, dy\, dx = \tfrac12$.
+
+\subsection*{Area from a line integral}
+Choosing $P = -y/2$ and $Q = x/2$ makes $Q_x - P_y = 1$, so the area of $D$ is $\tfrac12 \oint_C x\, dy - y\, dx$.
+
+\subsection*{Caution: singularities}
+Green's theorem needs the field to be defined and smooth everywhere inside the curve. If the field blows up at a point inside $C$, such as the origin, the theorem does not apply to that curve.
+
+\end{document}

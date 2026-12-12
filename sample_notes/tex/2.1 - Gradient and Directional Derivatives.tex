@@ -1,0 +1,53 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{parskip}
+\newcommand{\vv}[1]{\langle #1 \rangle}
+\newcommand{\step}[1]{\par\medskip\noindent\textbf{#1}\par\nopagebreak}
+\newcommand{\F}{\mathbf{F}}
+\newcommand{\rr}{\mathbf{r}}
+\newcommand{\uu}{\mathbf{u}}
+\newcommand{\vvec}{\mathbf{v}}
+\newcommand{\aaa}{\mathbf{a}}
+\newcommand{\bb}{\mathbf{b}}
+\newcommand{\nn}{\mathbf{n}}
+\begin{document}
+\begin{center}{\LARGE\bfseries Gradient and Directional Derivatives}\\[4pt]
+{\small Sample notes for Notes Search. Original text, free to reuse (MIT license).}\end{center}
+
+\section*{1. Partial derivatives}
+For a function $f(x, y)$, the partial derivative $f_x$ is the rate of change of $f$ when only $x$ moves. To compute it, treat $y$ as a constant and differentiate in $x$. The partial derivative $f_y$ works the same way with the roles switched.
+
+For example, if $f(x, y) = x^2 y + 3y$, then $f_x = 2xy$ and $f_y = x^2 + 3$.
+
+\section*{2. The gradient}
+The gradient collects the partial derivatives into one vector:
+\[ \nabla f = \vv{f_x, f_y} . \]
+At each point it points in the direction in which $f$ increases fastest, and its length $|\nabla f|$ is that maximum rate of increase. The gradient is also perpendicular to the level curve through the point, because $f$ does not change along a level curve.
+
+\section*{3. Directional derivatives}
+The directional derivative $D_{\uu} f$ is the rate of change of $f$ as you move in the direction of a unit vector $\uu$:
+\[ D_{\uu} f = \nabla f \cdot \uu . \]
+The direction must be a unit vector. If you are given a direction that is not length one, divide it by its length first.
+
+\subsection*{Example: a directional derivative}
+Find the directional derivative of $f(x, y) = x^2 y$ at $(1, 2)$ in the direction of $\vv{3, 4}$.
+
+\step{Step 1: Gradient at the point}
+$\nabla f = \vv{2xy, x^2}$, so $\nabla f(1, 2) = \vv{4, 1}$.
+
+\step{Step 2: Make the direction a unit vector}
+$|\vv{3, 4}| = 5$, so $\uu = \vv{3/5, 4/5}$.
+
+\step{Step 3: Dot them}
+$D_{\uu} f = (4)(3/5) + (1)(4/5) = 16/5$.
+
+\subsection*{Example: steepest ascent}
+On a hill with height $z = f(x, y)$, the steepest way up from a point is the direction of $\nabla f$ there. For $f(x, y) = x^2 y$ at $(1, 2)$ that direction is $\vv{4, 1}$, and the slope in that direction is $|\nabla f| = \sqrt{17}$.
+
+\section*{4. Tangent planes}
+Near a point $(a, b)$ the surface $z = f(x, y)$ looks like its tangent plane
+\[ z = f(a, b) + f_x(a, b)(x - a) + f_y(a, b)(y - b) . \]
+For $z = x^2 + y^2$ at $(1, 1, 2)$ we have $f_x = 2$ and $f_y = 2$, so the tangent plane is $z = 2 + 2(x - 1) + 2(y - 1)$. The same formula gives the linear approximation of $f$ near $(a, b)$.
+
+\end{document}

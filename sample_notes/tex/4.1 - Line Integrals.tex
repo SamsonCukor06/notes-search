@@ -1,0 +1,64 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{parskip}
+\newcommand{\vv}[1]{\langle #1 \rangle}
+\newcommand{\step}[1]{\par\medskip\noindent\textbf{#1}\par\nopagebreak}
+\newcommand{\F}{\mathbf{F}}
+\newcommand{\rr}{\mathbf{r}}
+\newcommand{\uu}{\mathbf{u}}
+\newcommand{\vvec}{\mathbf{v}}
+\newcommand{\aaa}{\mathbf{a}}
+\newcommand{\bb}{\mathbf{b}}
+\newcommand{\nn}{\mathbf{n}}
+\begin{document}
+\begin{center}{\LARGE\bfseries Line Integrals}\\[4pt]
+{\small Sample notes for Notes Search. Original text, free to reuse (MIT license).}\end{center}
+
+\section*{1. The line integral of a vector field}
+The line integral $\int_C \F \cdot d\rr$ adds up the part of the field $\F$ that points along the curve $C$. If $\F$ is a force, it is the work done by the force on an object that moves along $C$.
+
+\section*{2. The parametric method}
+This is the method that always works.
+
+\step{Step 1: Parametrize the curve}
+Write the curve as $\rr(t)$ for $a \le t \le b$.
+
+\step{Step 2: Differentiate}
+Compute $\rr'(t)$.
+
+\step{Step 3: Substitute the curve into the field}
+Replace $x$ and $y$ in $\F$ by the components of $\rr(t)$ to get $\F(\rr(t))$.
+
+\step{Step 4: Integrate the dot product}
+\[ \int_C \F \cdot d\rr = \int_a^b \F(\rr(t)) \cdot \rr'(t)\, dt . \]
+
+\subsection*{Example: work along a parabola}
+Find the work done by $\F(x, y) = \vv{y, x^2}$ along $\rr(t) = \vv{t, t^2}$ for $0 \le t \le 1$.
+
+Here $\rr'(t) = \vv{1, 2t}$ and $\F(\rr(t)) = \vv{t^2, t^2}$. The dot product is $t^2 + 2t^3$, so
+\[ \int_0^1 (t^2 + 2t^3)\, dt = \tfrac13 + \tfrac12 = \tfrac56 . \]
+
+\section*{3. Conservative fields and potential functions}
+A field is conservative when $\F = \nabla f$ for some function $f$, called a potential function. For $\F = \vv{P, Q}$ on the whole plane, the test is $P_y = Q_x$.
+
+The Fundamental Theorem for line integrals says that for a conservative field the integral depends only on the endpoints:
+\[ \int_C \nabla f \cdot d\rr = f(\text{end}) - f(\text{start}) . \]
+So the path does not matter, and the integral around any closed curve is zero.
+
+\subsection*{Example: finding a potential function}
+Let $\F = \vv{2xy,\; x^2 + 2y}$.
+
+\step{Step 1: Check the test}
+$P_y = 2x$ and $Q_x = 2x$. They match, so $\F$ is conservative.
+
+\step{Step 2: Integrate $P$ in $x$}
+$f = x^2 y + g(y)$, where $g$ is an unknown function of $y$ alone.
+
+\step{Step 3: Match $f_y$ with $Q$}
+$f_y = x^2 + g'(y) = x^2 + 2y$, so $g(y) = y^2$ and $f(x, y) = x^2 y + y^2$.
+
+\step{Step 4: Use the endpoints}
+Along any path from $(0, 0)$ to $(1, 2)$ the line integral is $f(1, 2) - f(0, 0) = 2 + 4 = 6$.
+
+\end{document}

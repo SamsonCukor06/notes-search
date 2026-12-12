@@ -1,0 +1,59 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{parskip}
+\newcommand{\vv}[1]{\langle #1 \rangle}
+\newcommand{\step}[1]{\par\medskip\noindent\textbf{#1}\par\nopagebreak}
+\newcommand{\F}{\mathbf{F}}
+\newcommand{\rr}{\mathbf{r}}
+\newcommand{\uu}{\mathbf{u}}
+\newcommand{\vvec}{\mathbf{v}}
+\newcommand{\aaa}{\mathbf{a}}
+\newcommand{\bb}{\mathbf{b}}
+\newcommand{\nn}{\mathbf{n}}
+\begin{document}
+\begin{center}{\LARGE\bfseries Flux and the Divergence Theorem}\\[4pt]
+{\small Sample notes for Notes Search. Original text, free to reuse (MIT license).}\end{center}
+
+\section*{1. Flux through a surface}
+The flux of $\F$ through a surface $S$ with unit normal $\nn$ is
+\[ \iint_S \F \cdot \nn\, dS . \]
+If $\F$ is the velocity of a fluid, the flux is the amount of fluid crossing the surface per unit time. It is positive when the flow goes the same way as the normal and negative when it goes against it.
+
+\section*{2. A surface given as a graph}
+For the surface $z = g(x, y)$ above a region $D$, with the normal pointing upward,
+\[ \iint_S \F \cdot \nn\, dS = \iint_D \F \cdot \vv{-g_x, -g_y, 1}\, dA . \]
+
+\subsection*{Example: upward flux through a paraboloid}
+Find the upward flux of $\F = \vv{0, 0, z}$ through the part of $z = 1 - x^2 - y^2$ above the $xy$-plane.
+
+\step{Step 1: Dot the field with the normal vector}
+On the surface $z = 1 - x^2 - y^2$, so $\F \cdot \vv{2x, 2y, 1} = z = 1 - x^2 - y^2$.
+
+\step{Step 2: Integrate over the shadow in polar coordinates}
+The shadow is the unit disk, so the flux is
+$\int_0^{2\pi}\!\int_0^1 (1 - r^2)\, r\, dr\, d\theta = 2\pi\big(\tfrac12 - \tfrac14\big) = \tfrac{\pi}{2}$.
+
+\section*{3. The Divergence Theorem}
+For a closed surface $S$ that bounds a solid $E$, with the normal pointing outward,
+\[ \iint_S \F \cdot \nn\, dS = \iiint_E \operatorname{div} \F\, dV . \]
+The total flow out through the boundary equals the total of the sources inside.
+
+\subsection*{Example: outward flux through a sphere}
+Find the outward flux of $\F = \vv{x, y, z}$ through the sphere of radius $2$ centered at the origin.
+
+\step{Step 1: Divergence}
+$\operatorname{div} \F = 1 + 1 + 1 = 3$.
+
+\step{Step 2: Integrate over the ball}
+The ball has volume $\tfrac43 \pi (2)^3 = \tfrac{32}{3}\pi$, so the flux is $3 \cdot \tfrac{32}{3}\pi = 32\pi$.
+
+\step{Step 3: Check directly}
+On the sphere $\F \cdot \nn = 2$, and the surface area is $16\pi$, which gives $32\pi$ again.
+
+\section*{4. Stokes' theorem}
+Stokes' theorem relates the circulation of $\F$ around a closed curve $C$ to the flux of the curl through any surface $S$ whose boundary is $C$:
+\[ \oint_C \F \cdot d\rr = \iint_S (\nabla \times \F) \cdot \nn\, dS . \]
+For $\F = \vv{-y, x, 0}$ around the unit circle, the curl is $\vv{0, 0, 2}$, and its flux through the flat unit disk is $2\pi$.
+
+\end{document}

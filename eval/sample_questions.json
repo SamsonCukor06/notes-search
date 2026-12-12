@@ -1,0 +1,20 @@
+[
+  {"id": "S01", "type": "concept", "question": "How do I find the angle between two vectors?", "expected_sections": ["1.1"]},
+  {"id": "S02", "type": "concept", "question": "What is the difference between the scalar projection and the vector projection?", "expected_sections": ["1.1"]},
+  {"id": "S03", "type": "concept", "question": "How do I find a vector perpendicular to two given vectors?", "expected_sections": ["1.2"]},
+  {"id": "S04", "type": "concept", "question": "Find an equation of the plane through the points (2, 0, 0), (0, 3, 0) and (0, 0, 1).", "expected_sections": ["1.2"]},
+  {"id": "S05", "type": "concept", "question": "How is torque computed from a force and a position vector?", "expected_sections": ["1.2"]},
+  {"id": "S06", "type": "concept", "question": "In which direction does a function of two variables increase fastest?", "expected_sections": ["2.1"]},
+  {"id": "S07", "type": "concept", "question": "Find the directional derivative of f(x, y) = x y^2 at (2, 1) in the direction of <1, 1>.", "expected_sections": ["2.1"]},
+  {"id": "S08", "type": "concept", "question": "How do I write the tangent plane to z = f(x, y) at a point?", "expected_sections": ["2.1"]},
+  {"id": "S09", "type": "concept", "question": "How do I tell whether a critical point is a local minimum or a saddle point?", "expected_sections": ["2.2"]},
+  {"id": "S10", "type": "concept", "question": "Find and classify the critical points of f(x, y) = x^2 + y^2 - 4x.", "expected_sections": ["2.2"]},
+  {"id": "S11", "type": "concept", "question": "When should I switch a double integral to polar coordinates, and what does dA become?", "expected_sections": ["3.1"]},
+  {"id": "S12", "type": "concept", "question": "Evaluate the integral from y = 0 to 2 of the integral from x = y to 2 of e^(x^2) dx dy.", "expected_sections": ["3.1"]},
+  {"id": "S13", "type": "concept", "question": "Find the work done by F = <x, y^2> along the curve r(t) = <t^2, t> for 0 <= t <= 1.", "expected_sections": ["4.1"]},
+  {"id": "S14", "type": "concept", "question": "How do I find a potential function for a conservative vector field?", "expected_sections": ["4.1"]},
+  {"id": "S15", "type": "concept", "question": "If I put a tiny paddle wheel in a flowing fluid, what tells me how fast it spins?", "paraphrase": true, "expected_sections": ["4.2"]},
+  {"id": "S16", "type": "concept", "question": "What conditions does a curve need for Green's theorem to apply?", "expected_sections": ["4.2"]},
+  {"id": "S17", "type": "concept", "question": "How much fluid crosses a surface per unit time?", "paraphrase": true, "expected_sections": ["4.3"]},
+  {"id": "S18", "type": "concept", "question": "Use the Divergence Theorem to find the outward flux of F = <x, y, z> through a sphere.", "expected_sections": ["4.3"]}
+]

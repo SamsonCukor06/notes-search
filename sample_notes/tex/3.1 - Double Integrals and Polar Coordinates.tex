@@ -1,0 +1,53 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{parskip}
+\newcommand{\vv}[1]{\langle #1 \rangle}
+\newcommand{\step}[1]{\par\medskip\noindent\textbf{#1}\par\nopagebreak}
+\newcommand{\F}{\mathbf{F}}
+\newcommand{\rr}{\mathbf{r}}
+\newcommand{\uu}{\mathbf{u}}
+\newcommand{\vvec}{\mathbf{v}}
+\newcommand{\aaa}{\mathbf{a}}
+\newcommand{\bb}{\mathbf{b}}
+\newcommand{\nn}{\mathbf{n}}
+\begin{document}
+\begin{center}{\LARGE\bfseries Double Integrals and Polar Coordinates}\\[4pt]
+{\small Sample notes for Notes Search. Original text, free to reuse (MIT license).}\end{center}
+
+\section*{1. Double integrals as volume}
+The double integral $\iint_R f(x, y)\, dA$ adds up $f$ over a region $R$ in the plane. When $f \ge 0$ it is the volume of the solid under the surface $z = f(x, y)$ and above $R$.
+
+Over a rectangle you compute it as an iterated integral, one variable at a time, in either order (Fubini's theorem).
+
+\subsection*{Example: volume over a square}
+Find the volume under $z = 4 - x^2 - y^2$ above the square $0 \le x \le 1$, $0 \le y \le 1$.
+\[ \int_0^1\!\!\int_0^1 (4 - x^2 - y^2)\, dy\, dx = \int_0^1 \Big(4 - x^2 - \tfrac13\Big)\, dx = 4 - \tfrac13 - \tfrac13 = \tfrac{10}{3} . \]
+
+\section*{2. Regions that are not rectangles}
+If $R$ lies between two curves $y = g_1(x)$ and $y = g_2(x)$ for $a \le x \le b$, the inner integral runs from the lower curve to the upper curve:
+\[ \iint_R f\, dA = \int_a^b\!\!\int_{g_1(x)}^{g_2(x)} f(x, y)\, dy\, dx . \]
+
+\subsection*{Example: the region between two curves}
+Integrate $f(x, y) = x$ over the region between $y = x^2$ and $y = x$ for $0 \le x \le 1$.
+\[ \int_0^1\!\!\int_{x^2}^{x} x\, dy\, dx = \int_0^1 x(x - x^2)\, dx = \tfrac13 - \tfrac14 = \tfrac{1}{12} . \]
+
+\subsection*{Example: reversing the order of integration}
+The integral $\int_0^1\!\int_y^1 e^{x^2}\, dx\, dy$ cannot be done in this order, because $e^{x^2}$ has no elementary antiderivative. Sketch the region: it is the triangle $0 \le y \le x \le 1$. Describing it the other way gives
+\[ \int_0^1\!\!\int_0^x e^{x^2}\, dy\, dx = \int_0^1 x e^{x^2}\, dx = \tfrac12 (e - 1) . \]
+
+\section*{3. Polar coordinates}
+Switch to polar coordinates when the region is a disk, a ring or a wedge, or when the integrand contains $x^2 + y^2$. Use
+\[ x = r\cos\theta, \qquad y = r\sin\theta, \qquad dA = r\, dr\, d\theta . \]
+Do not forget the extra factor of $r$ in the area element.
+
+\subsection*{Example: an integral over a disk}
+Evaluate $\iint_D e^{x^2 + y^2}\, dA$ over the unit disk $x^2 + y^2 \le 1$.
+
+\step{Step 1: Describe the disk in polar coordinates}
+$0 \le r \le 1$ and $0 \le \theta \le 2\pi$, and the integrand becomes $e^{r^2}$.
+
+\step{Step 2: Integrate}
+\[ \int_0^{2\pi}\!\!\int_0^1 e^{r^2}\, r\, dr\, d\theta = 2\pi \cdot \tfrac12 (e - 1) = \pi(e - 1) . \]
+
+\end{document}

@@ -1,0 +1,67 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{parskip}
+\newcommand{\vv}[1]{\langle #1 \rangle}
+\newcommand{\step}[1]{\par\medskip\noindent\textbf{#1}\par\nopagebreak}
+\newcommand{\F}{\mathbf{F}}
+\newcommand{\rr}{\mathbf{r}}
+\newcommand{\uu}{\mathbf{u}}
+\newcommand{\vvec}{\mathbf{v}}
+\newcommand{\aaa}{\mathbf{a}}
+\newcommand{\bb}{\mathbf{b}}
+\newcommand{\nn}{\mathbf{n}}
+\begin{document}
+\begin{center}{\LARGE\bfseries Dot Product and Projections}\\[4pt]
+{\small Sample notes for Notes Search. Original text, free to reuse (MIT license).}\end{center}
+
+\section*{1. The dot product}
+The dot product of $\uu = \vv{u_1, u_2, u_3}$ and $\vvec = \vv{v_1, v_2, v_3}$ is the number
+\[ \uu \cdot \vvec = u_1 v_1 + u_2 v_2 + u_3 v_3 . \]
+Multiply matching components and add. The result is a scalar, not a vector.
+
+It also has a geometric meaning. If $\theta$ is the angle between the two vectors, then
+\[ \uu \cdot \vvec = |\uu|\,|\vvec| \cos\theta . \]
+So the dot product measures how much two vectors point the same way. It is positive when the angle is less than $90^\circ$, negative when it is more, and zero exactly when the vectors are perpendicular (orthogonal).
+
+\subsection*{Example: the angle between two vectors}
+Find the angle between $\uu = \vv{1, 2, 2}$ and $\vvec = \vv{3, 0, 4}$.
+
+\step{Step 1: Compute the dot product}
+$\uu \cdot \vvec = (1)(3) + (2)(0) + (2)(4) = 11$.
+
+\step{Step 2: Compute the two lengths}
+$|\uu| = \sqrt{1 + 4 + 4} = 3$ and $|\vvec| = \sqrt{9 + 0 + 16} = 5$.
+
+\step{Step 3: Solve for the angle}
+$\cos\theta = \dfrac{\uu \cdot \vvec}{|\uu|\,|\vvec|} = \dfrac{11}{15}$, so $\theta = \arccos(11/15) \approx 0.75$ radians.
+
+\subsection*{Test for perpendicular vectors}
+Two nonzero vectors are perpendicular exactly when their dot product is zero. For example $\vv{1, 2, 2} \cdot \vv{2, 1, -2} = 2 + 2 - 4 = 0$, so those two vectors meet at a right angle.
+
+\section*{2. Projections}
+The projection of $\bb$ onto $\aaa$ is the shadow that $\bb$ casts on the line through $\aaa$.
+
+The scalar projection is the signed length of that shadow:
+\[ \operatorname{comp}_{\aaa} \bb = \frac{\aaa \cdot \bb}{|\aaa|} . \]
+We divide by $|\aaa|$ because only the direction of $\aaa$ should matter, not how long it is. Dividing turns $\aaa$ into a unit vector.
+
+The vector projection is that length times the unit vector in the direction of $\aaa$:
+\[ \operatorname{proj}_{\aaa} \bb = \frac{\aaa \cdot \bb}{|\aaa|^2}\, \aaa . \]
+
+\subsection*{Example: scalar and vector projection}
+Project $\bb = \vv{2, 3, 1}$ onto $\aaa = \vv{1, 1, 0}$.
+
+\step{Step 1: Dot product and length}
+$\aaa \cdot \bb = 2 + 3 + 0 = 5$ and $|\aaa| = \sqrt{2}$.
+
+\step{Step 2: Scalar projection}
+$\operatorname{comp}_{\aaa} \bb = 5/\sqrt{2}$.
+
+\step{Step 3: Vector projection}
+$\operatorname{proj}_{\aaa} \bb = \dfrac{5}{2}\vv{1, 1, 0} = \vv{5/2,\, 5/2,\, 0}$.
+
+\subsection*{Application: work}
+A constant force $\F$ that moves an object along the displacement $\mathbf{d}$ does work $W = \F \cdot \mathbf{d}$. Only the part of the force along the direction of motion counts, which is exactly what the dot product picks out.
+
+\end{document}
